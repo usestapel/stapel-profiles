@@ -1,6 +1,6 @@
 # Errors — English
 
-`67` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.en.json`.
+`68` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.en.json`.
 
 | Code | Status | Params | Remediation | Text |
 |---|---|---|---|---|
@@ -44,6 +44,7 @@
 | `error.401.unauthorized` | 401 | — | `reauthenticate` | Authentication required |
 | `error.402.payment_required` | 402 | — | `retry` | Payment required |
 | `error.403.contacts_registration_required` | 403 | — | `reauthenticate` | Register an account to see a seller's phone number |
+| `error.403.delegation_scope` | 403 | — | `bug` | This delegated access does not cover this request |
 | `error.403.forbidden` | 403 | — | `retry` | You do not have permission to perform this action |
 | `error.403.network_blocked` | 403 | — | `contact_support` | Requests from this network are not allowed |
 | `error.403.verification_enrollment_required` | 403 | — | `verify` | Verification factor enrollment required |
