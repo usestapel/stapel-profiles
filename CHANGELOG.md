@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.24.0] — 2026-12-16
+
+Requires stapel-core 0.105.0 (stapel-cdn 0.33.0 for the test suite). One
+`AlterField` migration (`0021`), no DDL (`sqlmigrate` prints none), no data
+migration. `docs/schema.json` is unchanged.
+
+- **The avatar's CDN claim is registered by the field, on every write path.**
+  `Profile.avatar` is a `CdnRefField`; the claim key stays
+  `profiles/profile/<user_id>`. Before, only `ProfileCreateUpdateSerializer.update`
+  claimed it: a profile created with an avatar, the avatar imported from an
+  OAuth provider at registration, and any admin or direct write left the
+  uploaded image unclaimed, and stapel-cdn destroyed it 48 hours later. The
+  hand-written sync in the serializer is gone.
+- A URL, Gravatar hash or file-key avatar claims nothing; only
+  `<kind>/<64 hex>` values are claimed.
+- Replacing, clearing, erasing or archiving (account merge) a profile
+  releases the claim. The merge archives through `claims.update`; a bare
+  `QuerySet.update(avatar=...)` on a profile now raises `UntrackedCdnRefWrite`.
+- Tests prove survival with the real sweep (`stapel_cdn.testing.sweep_survival`)
+  for serializer create, serializer update, the OAuth import, a direct save,
+  and release for replace, clear, delete and merge; `cdn_claim_proof =
+  "require"`. The suite installs stapel-cdn (CI also installs libvips).
+- **Upgrade order** for a fleet (MODULE.md, "CDN claim"): pause the sweep ->
+  deploy -> `cdn_claims_sync --json` twice -> verify with
+  `cdn_sweep_unclaimed --dry-run --as-of +49h --json` -> restore the sweep.
+  Media already reaped cannot be restored; `cdn_claims_sync` reports it as
+  `unresolved`.
+
 ## [0.23.4] — 2026-12-02
 
 Contract artifacts regenerated under stapel-core 0.100.0; floor raised.

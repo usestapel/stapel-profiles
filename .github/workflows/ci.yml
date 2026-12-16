@@ -39,8 +39,11 @@ jobs:
       - name: Import check
         run: python -c "import stapel_profiles; print('import OK')"
 
+      - name: Install libvips (stapel-cdn image path, used by the sweep proofs)
+        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+
       - name: Install test dependencies
-        run: pip install pytest pytest-django pytest-cov pillow "stapel-tools>=0.86.0,<1"
+        run: pip install pytest pytest-django pytest-cov pillow "stapel-tools>=0.86.0,<1" "stapel-cdn[images]>=0.33.0,<1.0"
 
       - name: Tests with coverage
         run: |
@@ -105,8 +108,11 @@ jobs:
       - name: Import check
         run: python -c "import stapel_profiles; print('import OK')"
 
+      - name: Install libvips (stapel-cdn image path, used by the sweep proofs)
+        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+
       - name: Install test dependencies
-        run: pip install pytest pytest-django pytest-cov pillow "stapel-tools>=0.86.0,<1"
+        run: pip install pytest pytest-django pytest-cov pillow "stapel-tools>=0.86.0,<1" "stapel-cdn[images]>=0.33.0,<1.0"
 
       - name: Tests with coverage
         run: |

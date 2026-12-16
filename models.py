@@ -18,6 +18,7 @@ import re
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from stapel_core.django.cdn import CdnClaim, CdnRefField
 from stapel_core.django.cdn.fields import validate_cdn_reference
 from stapel_core.django.swappable import declare_swap, get_model
 
@@ -244,7 +245,10 @@ class ProfileCore(models.Model):
                    "Gravatar email-hash, or a CDN ref. Defaults to file/url — "
                    "cdn is opt-in, not the default.",
     )
-    avatar = models.CharField(
+    # A CdnRefField owns the claim: the column stays polymorphic (URL,
+    # Gravatar hash, file key) and only a `<kind>/<64 hex>` value is claimed,
+    # on every write path (see `cdn_claim` below).
+    avatar = CdnRefField(
         max_length=500,
         null=True,
         blank=True,
@@ -348,6 +352,18 @@ class ProfileCore(models.Model):
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # One claim per profile, key `profiles/profile/<user_id>` (the key the
+    # serializer path has always written). An archived (merged) row claims
+    # nothing; the survivor's own profile is the live one.
+    cdn_claim = CdnClaim(
+        service="profiles",
+        entity_type="profile",
+        entity_id="user_id",
+        live=lambda profile: profile.merged_into is None,
+        watch=("merged_into",),
+        proof="tests/test_cdn_claims.py::test_avatar_survives_sweep_every_write_path",
+    )
 
     class Meta:
         abstract = True

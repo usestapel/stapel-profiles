@@ -31,6 +31,8 @@ def _merge_profiles(from_user_id, into_user_id) -> dict[str, int]:
     Callers hold the transaction; this returns what it touched, which is
     what makes a redelivery's ``0`` visible instead of silent.
     """
+    from stapel_core.django.cdn import claims as cdn_claims
+
     from .models import UserRelationship, get_profile_model
 
     Profile = get_profile_model()
@@ -40,10 +42,13 @@ def _merge_profiles(from_user_id, into_user_id) -> dict[str, int]:
         "relationships_dropped": 0,
     }
 
+    # `claims.update`, not `QuerySet.update`: archiving moves the avatar claim
+    # (a merged row claims nothing) and a bare update is refused by the guard.
     counts["profiles_archived"] = int(
-        Profile.objects.filter(
-            user_id=from_user_id, merged_into__isnull=True
-        ).update(merged_into=into_user_id)
+        cdn_claims.update(
+            Profile.objects.filter(user_id=from_user_id, merged_into__isnull=True),
+            merged_into=into_user_id,
+        )
     )
 
     # Both directions: a relationship is somebody's row about a person, and

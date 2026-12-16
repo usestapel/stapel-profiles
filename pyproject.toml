@@ -56,7 +56,9 @@ dependencies = [
     # 0.99.0: falsy docstring examples reach the contract (the committed
     # examples rely on it) and errors.json carries declared param_types.
     # 0.99.1: error.400.too_many_ids is core's key (the batch bound raises it).
-    "stapel-core>=0.100.0,<1.0",
+    # 0.105.0: `CdnRefField` and its claim registry (`CdnClaim`, `claims.update`)
+    # — `Profile.avatar` registers its CDN claim by construction.
+    "stapel-core>=0.105.0,<1.0",
     # Direct import, not borrowed from core's requirements: contacts/phones.py
     # parses and E.164-normalises every stored number with it, and a module
     # that imports a package depends on it whether or not a sibling happens
@@ -74,6 +76,9 @@ Issues = "https://github.com/usestapel/stapel-profiles/issues"
 [project.optional-dependencies]
 kafka = ["confluent-kafka>=2.3"]
 all = ["stapel-profiles[kafka]"]
+# The sweep-survival proofs (tests/test_cdn_claims.py) run the real collector.
+# Test-only: the library never imports stapel-cdn.
+test = ["stapel-cdn[images]>=0.33.0,<1.0", "pytest", "pytest-django", "pytest-cov", "pillow"]
 
 [tool.setuptools]
 package-dir = {"stapel_profiles" = "."}
@@ -105,6 +110,8 @@ ignore = ["E501"]
 [tool.pytest.ini_options]
 django_find_project = false
 addopts = "--tb=short -q"
+# A holder library with a claim model and no sweep-survival proof is red.
+cdn_claim_proof = "require"
 
 [tool.coverage.run]
 # Exclude test scaffolding and generated migrations from coverage metrics.

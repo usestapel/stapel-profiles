@@ -104,6 +104,51 @@ apart are on the wire already:
   `POST .../batch`) — the id names nobody. Render nothing, and treat it as
   data that has gone stale rather than as a request that failed.
 
+### CDN claim — the avatar is held by construction
+
+`Profile.avatar` is a `CdnRefField` (stapel-core 0.105.0). The field, not a
+call site, registers the CDN claim, so every write path holds it: serializer
+`create` and `update`, the OAuth import in `user.registered`, admin, shell,
+fixtures and a plain `save()`. stapel-cdn reaps every upload nobody claimed
+48 hours after it arrived; before 0.24.0 only the serializer update claimed.
+
+- **Key:** `profiles/profile/<user_id>` (`cdn_claim`: `service="profiles"`,
+  `entity_type="profile"`, `entity_id="user_id"`) — the key the serializer
+  always wrote, so existing claims are re-asserted, not orphaned.
+- **Polymorphic column stays polymorphic.** Only a value shaped
+  `<kind>/<64 hex>` is claimed. A URL, a Gravatar hash or a file key
+  (`avatar_source` `url` / `gravatar` / `file`) claims nothing; no
+  `avatar_source` predicate is involved.
+- **Release:** replacing or clearing the avatar, deleting the profile
+  (including the erasure `QuerySet.delete()`), or archiving it in a merge
+  (`merged_into` set) releases the claim.
+- **Bulk writes:** `Profile.objects.filter(...).update(avatar=...)` and
+  `bulk_update` are refused (`UntrackedCdnRefWrite`); use
+  `stapel_core.django.cdn.claims.update` / `bulk_update`. The merge handler
+  does.
+- **Proof:** `tests/test_cdn_claims.py` runs the real sweep a TTL ahead
+  (`stapel_cdn.testing.sweep_survival`) after each write path;
+  `cdn_claim_proof = "require"` makes a run without the proof red.
+- **Swapped models** built by `field_defs.build_profile_model` inherit the
+  claim (the identity is explicit, so the key does not follow the app label).
+- **Schema:** `AlterField` only, no DDL (`sqlmigrate` prints none).
+
+**Upgrading to 0.24.0 in a fleet** (a holder that never claimed has live media
+older than 48 hours that the collector has not yet reaped; younger media is
+the only thing still savable):
+
+1. Pause the collector: remove the `cdn-sweep-unclaimed` beat entry, or set
+   `STAPEL_CDN["UNCLAIMED_TTL_HOURS"]` far above the age of the oldest
+   at-risk upload.
+2. Deploy the service on 0.24.0 (core >= 0.105.0, stapel-cdn >= 0.33.0).
+3. Re-assert the claims: `manage.py cdn_claims_sync --json` (additive,
+   idempotent, safe under traffic). Run it twice; the second run reports
+   `added: 0`. Refs reported `unresolved` were reaped before the upgrade and
+   cannot be restored.
+4. Verify: `manage.py cdn_sweep_unclaimed --dry-run --as-of +49h --json`
+   lists no avatar ref a profile holds.
+5. Restore the sweep configuration.
+
 ### Swappable models
 
 **None.** `Profile`, `Language`, and `UserRelationship` are concrete models;
