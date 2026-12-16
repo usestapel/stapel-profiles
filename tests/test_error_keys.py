@@ -33,7 +33,7 @@ def _generate(out: Path) -> None:
     call_command("generate_error_keys", "--out", str(out), stdout=io.StringIO())
 
 
-def test_error_keys_have_no_drift(tmp_path):
+def test_error_keys_have_no_drift(tmp_path, without_cdn_errors):
     if os.environ.get("STAPEL_REGEN_ERROR_KEYS"):
         _generate(ERRORS_JSON)
         return

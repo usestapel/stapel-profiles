@@ -75,47 +75,6 @@ class TestLanguageFlagUrl:
 
 
 @pytest.mark.django_db
-class TestAvatarRefSync:
-    @override_settings(PROFILES_AVATAR_CHECK="off")
-    def test_update_with_avatar_change_syncs_refs(self, monkeypatch):
-        import stapel_core.django.cdn.ref_sync as ref_sync
-
-        calls = []
-
-        def fake_sync(service, kind, pk, old_refs, new_refs):
-            calls.append((old_refs, new_refs))
-
-        monkeypatch.setattr(ref_sync, "sync_cdn_refs", fake_sync)
-        profile = Profile.objects.create(user_id=uuid.uuid4())
-        ser = ProfileCreateUpdateSerializer(
-            profile, data={"avatar_source": "cdn", "avatar": VALID_REF}, partial=True
-        )
-        assert ser.is_valid(), ser.errors
-        ser.save()
-
-        profile.refresh_from_db()
-        assert profile.avatar == VALID_REF
-        assert calls == [([], [VALID_REF])]
-
-    @override_settings(PROFILES_AVATAR_CHECK="off")
-    def test_ref_sync_failure_does_not_break_update(self, monkeypatch):
-        import stapel_core.django.cdn.ref_sync as ref_sync
-
-        def boom(*args, **kwargs):
-            raise RuntimeError("sync down")
-
-        monkeypatch.setattr(ref_sync, "sync_cdn_refs", boom)
-        profile = Profile.objects.create(user_id=uuid.uuid4())
-        ser = ProfileCreateUpdateSerializer(
-            profile, data={"avatar_source": "cdn", "avatar": VALID_REF}, partial=True
-        )
-        assert ser.is_valid(), ser.errors
-        ser.save()
-        profile.refresh_from_db()
-        assert profile.avatar == VALID_REF
-
-
-@pytest.mark.django_db
 class TestCreatePath:
     def test_create_publishes_event_and_signal(self):
         from stapel_core.signals import profile_updated

@@ -84,8 +84,16 @@ def _request(subject_type, subject_key, correlation_id=None):
 
 @pytest.fixture
 def receipts():
+    """This module's receipts. The suite installs stapel-cdn for the sweep
+    proofs, and its own erasure part receipts the same action; the part
+    under test is the one owned here."""
     events = []
-    subscribe_action("gdpr.section.erased", events.append)
+
+    def collect(event):
+        if event.payload.get("owner") == GDPR_OWNER:
+            events.append(event)
+
+    subscribe_action("gdpr.section.erased", collect)
     return events
 
 

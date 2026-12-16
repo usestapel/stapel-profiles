@@ -257,7 +257,7 @@ def test_translations_preserve_placeholders():
                     f"{lang}: {key}"
 
 
-def test_error_reference_matches_a_fresh_regeneration(tmp_path):
+def test_error_reference_matches_a_fresh_regeneration(tmp_path, without_cdn_errors):
     """The committed reference is what the generator produces TODAY.
 
     ``test_error_docs_exist_for_every_language`` reads the committed file, so a

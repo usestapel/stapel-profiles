@@ -663,29 +663,9 @@ class ProfileCreateUpdateSerializer(serializers.ModelSerializer):
         return attrs
 
     def update(self, instance, validated_data):
-        # Capture old avatar for ref sync
-        old_avatar = instance.avatar or ""
         fields_changed = sorted(validated_data.keys())
 
         result = super().update(instance, validated_data)
-
-        # Sync CDN refs if avatar changed (tracking only — validation done in validate_avatar)
-        new_avatar = instance.avatar or ""
-        if "avatar" in validated_data and old_avatar != new_avatar:
-            try:
-                from stapel_core.django.cdn.ref_sync import sync_cdn_refs
-
-                old_refs = [old_avatar] if old_avatar else []
-                new_refs = [new_avatar] if new_avatar else []
-                sync_cdn_refs(
-                    "profiles", "profile", instance.user_id, old_refs, new_refs
-                )
-            except Exception:
-                logger.warning(
-                    "CDN ref sync failed for profile %s",
-                    instance.user_id,
-                    exc_info=True,
-                )
 
         # Publish profile-changed event for SellerProfile sync
         from stapel_core.signals import profile_updated
